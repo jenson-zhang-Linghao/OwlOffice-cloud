@@ -1,3 +1,4 @@
+import { DemoTeam, DemoHelp } from './demo/Panel'
 import { RequestForm, RequestGate } from './Requests'
 import { createRoot } from 'react-dom/client'
 import { useState, useEffect, useRef } from 'react'
@@ -43,6 +44,7 @@ import {
 } from 'lucide-react'
 import {
   act,
+  staticDemo,
   roles,
   setActor,
   sessionChanged,
@@ -82,7 +84,8 @@ const views: Record<string, string> = {
   tags: '标签',
 }
 const reload = () => location.reload()
-const editorUrl = (id: string) => '/?file=' + encodeURIComponent(id)
+const baseUrl = import.meta.env.BASE_URL
+const editorUrl = (id: string) => baseUrl + '?file=' + encodeURIComponent(id)
 function reserveTab() {
   // Open during the user gesture, before waiting for a new document ID.
   const tab = window.open('about:blank', '_blank')
@@ -97,8 +100,8 @@ function leaveEditor() {
   if (sessionStorage.getItem('owl-launched') === location.search) {
     window.close()
     // Some embedded browsers refuse window.close().
-    window.setTimeout(() => location.replace('/'), 200)
-  } else location.replace('/')
+    window.setTimeout(() => location.replace(baseUrl), 200)
+  } else location.replace(baseUrl)
 }
 const getState = (q = ''): Promise<State> => request('/api/state?q=' + encodeURIComponent(q))
 function App({ initial }: { initial: State }) {
@@ -192,7 +195,7 @@ function App({ initial }: { initial: State }) {
     setModified(false)
   }
   function go(page: string, dir: string | null = null) {
-    if (params.has('file')) history.replaceState(null, '', '/')
+    if (params.has('file')) history.replaceState(null, '', baseUrl)
     reset()
     setView(page)
     setFolder(dir)
@@ -210,7 +213,7 @@ function App({ initial }: { initial: State }) {
     setSidebar(false)
   }
   const close = () => {
-    if (dialog?.kind === 'join') history.replaceState(null, '', '/')
+    if (dialog?.kind === 'join') history.replaceState(null, '', baseUrl)
     setDialog(null)
   }
   const [teamTab, setTeamTab] = useState<
@@ -236,7 +239,7 @@ function App({ initial }: { initial: State }) {
       setLink(url)
       return
     }
-    tab.sessionStorage.setItem('owl-launched', url.slice(1))
+    tab.sessionStorage.setItem('owl-launched', url.slice(baseUrl.length))
     tab.location.replace(url)
   }
   function open(doc: Doc) {
@@ -259,7 +262,28 @@ function App({ initial }: { initial: State }) {
       notify('请选中链接手动复制')
     }
   }
+  function demoHelp() {
+    show({ kind: 'demo', title: 'OwlOffice Cloud · 在线演示' })
+  }
+  function demoApprovals() {
+    close()
+    setTeamTab('requests')
+    manage('product')
+    setSidebar(false)
+  }
+  async function resetDemo() {
+    if (!confirm('将清除本浏览器中此 Demo 的全部文件和修改，并恢复示例数据。确定重置？')) return
+    try {
+      await (await import('./demo/store')).resetDemo(me.id)
+    } catch (e) {
+      report(e)
+    }
+  }
   function create(template: string, label: string) {
+    if (staticDemo && template === 'blank.owd') {
+      window.open('https://jenson-zhang-linghao.github.io/OwlOffice-notion/', '_blank', 'noopener')
+      return
+    }
     show({ kind: 'create', title: '新建' + label, template }, '未命名' + label)
   }
   async function importFiles(files: FileList | null) {
@@ -298,7 +322,7 @@ function App({ initial }: { initial: State }) {
   const move = (ids: string[]) => show({ kind: 'move', title: '移动到', ids })
   useEffect(() => {
     const params = new URLSearchParams(location.hash.slice(1))
-    if (params.get('join')) {
+    if (!staticDemo && params.get('join')) {
       show({ kind: 'join', title: '加入团队', token: params.get('join')! })
     }
     const changed = (event: StorageEvent) => {
@@ -533,7 +557,7 @@ function App({ initial }: { initial: State }) {
             </>
           ) : (
             <>
-              {edit && d.size !== null && (
+              {!staticDemo && edit && d.size !== null && (
                 <button title="分享" className="icon share" onClick={() => share(d)}>
                   <Share2 />
                 </button>
@@ -543,13 +567,13 @@ function App({ initial }: { initial: State }) {
                   <FolderOpen />
                   打开
                 </button>
-                {edit && d.size !== null && (
+                {!staticDemo && edit && d.size !== null && (
                   <button onClick={() => share(d)}>
                     <Share2 />
                     分享
                   </button>
                 )}
-                {team && !team.archived && d.size === null && (
+                {!staticDemo && team && !team.archived && d.size === null && (
                   <button
                     onClick={() =>
                       navigator.clipboard
@@ -597,7 +621,18 @@ function App({ initial }: { initial: State }) {
                   设置标签
                 </button>
                 {d.size !== null && (
-                  <a download href={fileUrl(d.id)}>
+                  <a
+                    download
+                    href={staticDemo ? '#' : fileUrl(d.id)}
+                    onClick={
+                      staticDemo
+                        ? (e) => {
+                            e.preventDefault()
+                            import('./demo/store').then((m) => m.download(d)).catch(report)
+                          }
+                        : undefined
+                    }
+                  >
                     <Download />
                     下载
                   </a>
@@ -656,7 +691,7 @@ function App({ initial }: { initial: State }) {
           <Menu />
         </button>
         <button className="brand" onClick={() => go('recent')}>
-          <img src="/owl.svg" />
+          <img src={baseUrl + 'owl.svg'} />
           OwlOffice <i /> <span>云文档</span>
         </button>
         <label className="search">
@@ -679,6 +714,11 @@ function App({ initial }: { initial: State }) {
           )}
         </label>
         <div className="header-right">
+          {staticDemo && (
+            <button className="demo-info" title="演示说明与重置" onClick={demoHelp}>
+              Demo<span> · 仅本机保存</span>
+            </button>
+          )}
           <button
             className="template"
             onClick={() =>
@@ -715,13 +755,24 @@ function App({ initial }: { initial: State }) {
                 设置账号 / 登录
               </button>
             )}
-            {me.account && (
+            {!staticDemo && me.account && (
               <button onClick={() => show({ kind: 'security', title: '账号安全' })}>
                 <Settings2 />
                 账号安全
               </button>
             )}
-            {
+            {staticDemo ? (
+              <>
+                <button onClick={demoHelp}>
+                  <Settings2 />
+                  演示说明
+                </button>
+                <button onClick={resetDemo}>
+                  <RefreshCw />
+                  重置示例空间
+                </button>
+              </>
+            ) : (
               <button
                 onClick={() =>
                   (me.account || confirm('未绑定账号的体验空间退出后将无法找回。确定退出？')) &&
@@ -736,7 +787,7 @@ function App({ initial }: { initial: State }) {
                 <LogOut />
                 退出登录
               </button>
-            }
+            )}
           </Drop>
         </div>
       </header>
@@ -761,7 +812,7 @@ function App({ initial }: { initial: State }) {
                   {Object.entries(formats).map(([key, label]) => (
                     <button key={key} onClick={() => create(key === 'folder' ? key : 'blank.' + key, label)}>
                       <FileIcon doc={{ name: 'a.' + key, size: key === 'folder' ? null : 0 }} />
-                      {label}
+                      {staticDemo && key === 'owd' ? '协同文档演示 ↗' : label}
                     </button>
                   ))}
                   <hr />
@@ -785,28 +836,37 @@ function App({ initial }: { initial: State }) {
             )}
           </div>
           <nav className="scroll">
-            <Notifications
-              teams={() => {
-                go('teams')
-                void refresh()
-              }}
-            />
+            {staticDemo ? (
+              <button className="nav" onClick={demoApprovals}>
+                <ShieldCheck />
+                权限审批
+              </button>
+            ) : (
+              <Notifications
+                teams={() => {
+                  go('teams')
+                  void refresh()
+                }}
+              />
+            )}
             {(
               [
                 ['recent', Clock3],
                 ['stars', Star],
                 ['shared', Share2],
               ] as const
-            ).map(([id, Icon]) => (
-              <button
-                key={id}
-                className={'nav ' + (view === id && !query ? 'active' : '')}
-                onClick={() => go(id)}
-              >
-                <Icon />
-                {views[id]}
-              </button>
-            ))}
+            )
+              .filter(([id]) => !staticDemo || id !== 'shared')
+              .map(([id, Icon]) => (
+                <button
+                  key={id}
+                  className={'nav ' + (view === id && !query ? 'active' : '')}
+                  onClick={() => go(id)}
+                >
+                  <Icon />
+                  {views[id]}
+                </button>
+              ))}
             <hr />
             <div className={'nav group ' + (space?.personal && !query ? 'active' : '')}>
               <button className="expand" title="展开我的文件夹" onClick={() => setPersonal(!personal)}>
@@ -1137,7 +1197,20 @@ function App({ initial }: { initial: State }) {
           />
         )}
       </div>
-      {activeTeam && (
+      {activeTeam && staticDemo && (
+        <DemoTeam
+          key={activeTeam.id}
+          owner={me.name}
+          initial={teamTab}
+          space={activeTeam}
+          close={() => {
+            manage('')
+            setTeamTab('members')
+          }}
+          refresh={refresh}
+        />
+      )}
+      {activeTeam && !staticDemo && (
         <TeamPanel
           key={activeTeam.id + activeTeam.role + activeTeam.archived}
           space={activeTeam}
@@ -1145,7 +1218,7 @@ function App({ initial }: { initial: State }) {
           refresh={refresh}
           initial={teamTab}
           close={() => {
-            if (params.has('requests')) history.replaceState(null, '', '/')
+            if (params.has('requests')) history.replaceState(null, '', baseUrl)
             setTeamTab('members')
             manage('')
           }}
@@ -1182,7 +1255,9 @@ function App({ initial }: { initial: State }) {
           <Auth initial="bind" inviteOnly={data.inviteOnly} display={me.name} cancel={close} done={reload} />
         ) : (
           <Modal close={close} title={dialog.title}>
-            {kind === 'blocked' ? (
+            {staticDemo && kind === 'demo' ? (
+              <DemoHelp reset={resetDemo} review={demoApprovals} />
+            ) : kind === 'blocked' ? (
               <div className="stack">
                 <p>编辑器标签页未打开，请点击下方链接继续。</p>
                 <a href={link} className="primary" target="_blank" rel="noopener" onClick={close}>
@@ -1327,13 +1402,14 @@ getState()
     setActor(state.me.id)
     const share = new URLSearchParams(location.hash.slice(1)).get('share')
     let id = new URLSearchParams(location.search).get('file')
-    if (share) {
+    if (!staticDemo && share) {
       id = await act({ op: 'receive', token: share })
       history.replaceState(null, '', editorUrl(id!))
       state = await getState()
     }
     if (id === null) return root.render(<App initial={state} />)
     const doc = state.docs.find((d) => d.id === id && !d.deleted)
+    if (!doc && staticDemo) throw Error('此浏览器中没有该文件，可能已删除或已重置示例空间。')
     if (!doc) return root.render(<RequestGate id={id} />)
     if (doc.size === null) return root.render(<App initial={state} />)
     document.title = doc.name + (canEdit(doc) ? '' : '（只读）') + ' · OwlOffice'

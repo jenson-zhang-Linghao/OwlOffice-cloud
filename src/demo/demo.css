@@ -1,0 +1,27 @@
+.dialog:has(.demo-team) {
+  width: min(760px, 95vw);
+}
+.demo-team .request-actions button[aria-pressed='true'] {
+  color: var(--blue);
+  background: #e4eeff;
+}
+.demo-info {
+  font-size: 13px;
+  color: #245abe;
+  background: #e7efff;
+  border-radius: 6px;
+  padding: 6px 9px;
+  white-space: nowrap;
+}
+.demo-info:hover {
+  background: #dbe8ff;
+}
+@media (max-width: 760px) {
+  .demo-info span {
+    display: none;
+  }
+  .demo-info {
+    font-size: 12px;
+    padding: 4px;
+  }
+}

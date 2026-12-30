@@ -1,7 +1,26 @@
 import { defineConfig } from 'vite'
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   root: 'src',
-  publicDir: '../public',
+  publicDir: mode === 'demo' ? false : '../public',
+  base: mode === 'demo' ? '/OwlOffice-cloud/' : '/',
+  plugins:
+    mode === 'demo'
+      ? [
+          {
+            name: 'demo-assets',
+            transformIndexHtml(html) {
+              return html
+                .replace('OwlOffice 云文档</title>', 'OwlOffice 云文档 · 在线演示</title>')
+                .replace('href="/owl.svg"', 'href="/OwlOffice-cloud/owl.svg"')
+            },
+            async writeBundle() {
+              const { cp } = await import('node:fs/promises')
+              await cp('templates', 'dist-demo/templates', { recursive: true })
+              for (const name of ['owl.svg', 'assistant.svg']) await cp('public/' + name, 'dist-demo/' + name)
+            },
+          },
+        ]
+      : [],
   server: { fs: { deny: ['.env*', '*.{crt,pem}', '**/.git/**', '**/.data/**', '**/*.sqlite*'] } },
-  build: { outDir: '../dist', emptyOutDir: true },
-})
+  build: { outDir: mode === 'demo' ? '../dist-demo' : '../dist', emptyOutDir: true },
+}))

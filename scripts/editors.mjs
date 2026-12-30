@@ -1,13 +1,14 @@
 // Assemble isolated cloud editions of the sibling OwlOffice web apps.
 // Only transform sources in memory. Changed upstream entry points fail the build.
-import './blocks.mjs'
 import { build } from 'vite'
 import { cp, readFile, writeFile, mkdir, readdir, stat } from 'node:fs/promises'
 import { resolve, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
 const base = resolve(process.env.OWLOFFICE_ROOT || '..')
-const output = resolve('public/editors')
+const demo = process.argv.includes('--demo')
+if (!demo) await import('./blocks.mjs')
+const output = resolve(demo ? 'dist-demo/editors' : 'public/editors')
 const here = fileURLToPath(import.meta.url)
 const runtime = await readFile(new URL('./frame.js', import.meta.url), 'utf8')
 function edit(source, pattern, replacement) {
@@ -235,6 +236,7 @@ for (const [name, transform] of Object.entries({ mind, flow, markdown, pdf })) {
   const stamp = String(Math.max(...(await Promise.all(inputs.map(latest)))))
   const cache = resolve('.data/' + name + '-build')
   if (
+    !demo &&
     !process.argv.includes('--force') &&
     (await readFile(cache, 'utf8').catch(() => '')) === stamp &&
     (await stat(join(outDir, 'index.html')).catch(() => false))
@@ -251,11 +253,12 @@ for (const [name, transform] of Object.entries({ mind, flow, markdown, pdf })) {
         name: 'cloud-frame',
         enforce: 'pre',
         transform(code, id) {
-          if (id === entry) return transform(code)
+          if (id === entry)
+            return demo ? transform(code).replaceAll('保存到云端', '保存到本浏览器') : transform(code)
         },
       },
     ]
-    const url = '/editors/' + name + '/'
+    const url = (demo ? '/OwlOffice-cloud/' : '/') + 'editors/' + name + '/'
     if (name === 'pdf') {
       const { siteConfig } = await import(pathToFileURL(join(root, 'site.mjs')))
       plugins.push(siteConfig('http://localhost' + url).plugin)
@@ -277,6 +280,7 @@ for (const [name, transform] of Object.entries({ mind, flow, markdown, pdf })) {
       }
   }
   if (name === 'mind' || name === 'flow') await cp(join(root, 'LICENSE'), join(outDir, 'LICENSE'))
+  if (demo) continue
   await mkdir('.data', { recursive: true })
   await writeFile(cache, stamp)
 }

@@ -1,3 +1,4 @@
+export const staticDemo = import.meta.env.MODE === 'demo'
 export type Role = 'owner' | 'admin' | 'editor' | 'viewer'
 export type Policy = 'editors' | 'managers' | 'internal'
 export type Space = {
@@ -136,6 +137,7 @@ export function sessionChanged() {
 }
 export const inviteKey = () => new URLSearchParams(location.hash.slice(1)).get('join')
 export async function request(path: string, init?: RequestInit) {
+  if (staticDemo) return (await import('./demo/store')).localRequest(path, init)
   const headers = new Headers(init?.headers)
   if (actor && path !== '/api/auth' && path !== '/api/state' && !path.startsWith('/api/state?'))
     headers.set('X-Owl-User', actor)

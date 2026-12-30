@@ -479,7 +479,11 @@ export function RequestCenter({
                     </button>
                   )}
                   {(mine || r.status === 'pending') && (
-                    <a target="_blank" rel="noopener" href={'/?file=' + encodeURIComponent(r.source)}>
+                    <a
+                      target="_blank"
+                      rel="noopener"
+                      href={import.meta.env.BASE_URL + '?file=' + encodeURIComponent(r.source)}
+                    >
                       打开原链接
                     </a>
                   )}

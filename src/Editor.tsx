@@ -1,7 +1,7 @@
 import { frameEditors, mountFrame } from './frame'
 import { useEffect, useRef, useState } from 'react'
 import { Auth } from './ui'
-import { type State, canEdit, ext, fileUrl, sendFile, type Doc, typeOf } from './core'
+import { type State, staticDemo, canEdit, ext, fileUrl, sendFile, type Doc, typeOf } from './core'
 
 export function Editor({ doc, me }: { doc: Doc; me: State['me'] }) {
   const host = useRef<HTMLDivElement>(null)
@@ -13,6 +13,7 @@ export function Editor({ doc, me }: { doc: Doc; me: State['me'] }) {
   const [locked, lock] = useState(false)
   useEffect(() => {
     let active = true
+    if (staticDemo) return
     const expired = () => {
       sessionStorage.removeItem('owl-chat-' + me.id)
       if (active) lock(true)
@@ -67,11 +68,25 @@ export function Editor({ doc, me }: { doc: Doc; me: State['me'] }) {
     try {
       blob = file || (kind === 'txt' ? new Blob([text]) : await instance.current!.exportFile())
       if (!blob) return
-      version.current = await sendFile({ op: 'save', id: doc.id, version: String(version.current) }, blob)
+      version.current = await sendFile(
+        {
+          op: 'save',
+          ...(staticDemo ? { name: doc.name } : {}),
+          id: doc.id,
+          version: String(version.current),
+        },
+        blob,
+      )
       instance.current?.committed?.()
       changed.current = captured !== revision.current
       setRecovery(null)
-      setStatus(changed.current || (frameEditors[kind] && instance.current?.dirty) ? '' : '已保存至云端')
+      setStatus(
+        changed.current || (frameEditors[kind] && instance.current?.dirty)
+          ? ''
+          : staticDemo
+            ? '已保存至此浏览器'
+            : '已保存至云端',
+      )
     } catch (e) {
       if (blob) setRecovery(blob)
       setStatus((e as Error).message)
@@ -102,7 +117,9 @@ export function Editor({ doc, me }: { doc: Doc; me: State['me'] }) {
     }
     const onSave = (file: File) => save(file)
     async function load() {
-      const res = await fetch(fileUrl(doc.id), { headers: { 'X-Owl-User': me.id } })
+      const res = staticDemo
+        ? await (await import('./demo/store')).getFile(doc.id)
+        : await fetch(fileUrl(doc.id), { headers: { 'X-Owl-User': me.id } })
       if (!res.ok) throw Error('无法读取文件')
       version.current = Number(res.headers.get('X-File-Version'))
       const file = new File([await res.blob()], doc.name)

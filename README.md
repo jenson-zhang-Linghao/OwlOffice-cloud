@@ -1,10 +1,22 @@
 # OwlOffice Cloud · 云文档
 
-[快速开始](#快速开始) · [使用与部署](docs/guide.md) · [团队与权限](docs/team-management.md) · [开发与测试](#开发与测试)
+**[免登录在线体验](https://jenson-zhang-linghao.github.io/OwlOffice-cloud/)** · [快速开始](#快速开始) · [使用与部署](docs/guide.md) · [团队与权限](docs/team-management.md) · [开发与测试](#开发与测试)
 
 OwlOffice Cloud 是面向个人和团队的自托管文档工作台。你可以在浏览器中管理文件、编辑 Office 文档、和同事一起写会议纪要，也可以给项目组临时开放一个文件夹。账号、权限和文档元数据存入 PostgreSQL，文件原件保存在服务器目录。
 
 ![OwlOffice Cloud 示例工作台，左侧是个人和团队目录，中间是最近文档，右侧是 Owl 助手](docs/screenshots/workspace.png)
+
+## 在线演示
+
+[打开 GitHub Pages Demo](https://jenson-zhang-linghao.github.io/OwlOffice-cloud/)，无需注册或连接数据库。
+
+- 打开「产品需求文档 V2.0」，用编辑器自带的保存按钮保存，再从工作台重新打开。也可以新建 Markdown、脑图、流程图，或导入 PDF 批注。
+- 点击「权限审批」，批量批准两条示例申请，查看临时授权和审计记录，再试试提前撤销。
+- 文件和修改保存在当前浏览器的 IndexedDB 中，无法跨设备同步。清理网站数据、结束无痕会话或点击「Demo → 重置示例空间」都会丢失修改。请及时下载需要保留的文件，避免导入敏感资料。
+
+团队和权限操作使用模拟数据，Owl 助手执行本地命令。协同文档入口会打开独立演示。真实账号、邀请、外链分享、多人协作和联网助手需要部署服务端。
+
+按下方快速开始完成 `npm run setup:editors` 后，可直接运行 `npm run build:demo` 和 `npm run preview:demo`，访问终端提示的 `/OwlOffice-cloud/` 路径。`npm run test:demo` 使用本机 Chrome 验证演示。推送到 `main` 时，[Pages 工作流](.github/workflows/pages.yml) 会构建、测试并发布 `dist-demo/`。
 
 ## 可以做什么
 

@@ -28,7 +28,7 @@ export async function mountFrame(
 ) {
   const frame = document.createElement('iframe')
   frame.title = file.name
-  frame.src = '/editors/' + editor + '/index.html?lang=zh-CN'
+  frame.src = import.meta.env.BASE_URL + 'editors/' + editor + '/index.html?lang=zh-CN'
   frame.style.visibility = 'hidden'
   await new Promise<void>((resolve, reject) => {
     const timeout = window.setTimeout(() => reject(Error('编辑器加载超时')), 30000)

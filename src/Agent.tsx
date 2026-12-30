@@ -13,7 +13,7 @@ import {
   Star,
   X,
 } from 'lucide-react'
-import { post, type Doc, type State } from './core'
+import { staticDemo, act, post, type Doc, type State } from './core'
 
 const createLabels: Record<string, string> = {
   folder: '新建文件夹',
@@ -246,6 +246,14 @@ export function Agent({
           command,
         )
       ) {
+        if (staticDemo) {
+          const current = team || data.spaces[1]
+          manage(
+            current.id,
+            command === '权限审计' ? 'permissionAudit' : command === '权限审批' ? 'requests' : 'members',
+          )
+          return say('已打开「' + current.name + '」的本机团队演示。')
+        }
         if (!team) return say('请先进入一个团队，或在指令中写明团队名称。')
         if (command === '权限审计' || command === '权限审批' || command === '我的申请') {
           if (command !== '我的申请' && !['owner', 'admin'].includes(team.role))
@@ -295,6 +303,45 @@ export function Agent({
         : model
           ? await post('/api/plan', { prompt })
           : plan(prompt.trim(), data.spaces)
+      if (staticDemo) {
+        const target = data.spaces.find((s) => s.name === (task.space || space)) || data.spaces[0]
+        if (Object.hasOwn(createLabels, task.op)) {
+          if (task.op === 'owd') return say('从「新建 → 协同文档演示」进入独立协作体验。')
+          const title = task.term || '未命名'
+          const suffix = task.op === 'folder' ? '' : '.' + task.op
+          const name = title.endsWith(suffix) ? title : title + suffix
+          const id = await act({
+            op: 'create',
+            space: target.id,
+            name,
+            template: task.op === 'folder' ? 'folder' : 'blank' + suffix,
+          })
+          const next = (await refresh()) as State
+          return say('已在「' + target.name + '」新建 ' + name, [next.docs.find((d) => d.id === id)!.seq])
+        }
+        const rows = data.docs.filter(
+          (d) =>
+            !d.deleted &&
+            (task.space === '星标' ? d.star : !(task.space || space) || d.space === target.id) &&
+            (d.name + ' ' + d.author).toLowerCase().includes(task.term.toLowerCase()),
+        )
+        if (!rows.length) return say('没有找到匹配的文件。')
+        if (rows.length === 1) {
+          const d = rows[0]
+          if (task.op === 'open') open(d)
+          if (task.op === 'star' || task.op === 'unstar') {
+            await act({ op: 'star', id: d.id, star: task.op === 'star' })
+            await refresh()
+            return say(task.op === 'star' ? '已添加星标' : '已取消星标', [d.seq])
+          }
+          if (task.op === 'inspect')
+            return say('你是此示例空间的所有者。可在「更多操作 → 权限检查」查看模拟成员权限。', [d.seq])
+        }
+        return say(
+          '找到 ' + rows.length + ' 项，点击下方文件打开。',
+          rows.slice(0, 8).map((d) => d.seq),
+        )
+      }
       const b = await connect()
       async function run(label: string, fields?: Record<string, string>, line?: string) {
         const items = (line ? [line] : b.markdown.split('\n').filter((l) => !l.startsWith('#')))
@@ -391,14 +438,16 @@ export function Agent({
         <strong>Owl 助手</strong>
         <span className="agent-pill">Agent</span>
         <div className="grow" />
-        <button
-          className="icon"
-          disabled={busy}
-          title={inspect ? '返回对话' : 'MDUI 操作'}
-          onClick={() => (inspect ? setInspect(false) : inspectPage())}
-        >
-          {inspect ? <MessagesSquare /> : <CodeXml />}
-        </button>
+        {!staticDemo && (
+          <button
+            className="icon"
+            disabled={busy}
+            title={inspect ? '返回对话' : 'MDUI 操作'}
+            onClick={() => (inspect ? setInspect(false) : inspectPage())}
+          >
+            {inspect ? <MessagesSquare /> : <CodeXml />}
+          </button>
+        )}
         <button
           className="icon"
           disabled={busy}
@@ -449,9 +498,9 @@ export function Agent({
           <div className="conversation scroll">
             {!history.length ? (
               <div className="welcome">
-                <img src="/assistant.svg" alt="" />
+                <img src={import.meta.env.BASE_URL + 'assistant.svg'} alt="" />
                 <h2>你好，我是 Owl 助手</h2>
-                <p>可以帮你查找、创建和整理文档</p>
+                <p>{staticDemo ? '可在本机查找、新建和星标文档' : '可以帮你查找、创建和整理文档'}</p>
                 <div className="suggestions">
                   {shortcuts.map(([tip, Icon], i) => (
                     <button key={tip} onClick={() => send(tip)}>

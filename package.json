@@ -7,6 +7,9 @@
     "node": ">=22.13"
   },
   "scripts": {
+    "build:demo": "tsc --noEmit && vite build --mode demo && node scripts/editors.mjs --demo",
+    "preview:demo": "vite preview --mode demo",
+    "test:demo": "node --test tests/demo.e2e.mjs",
     "dev": "node server/index.mjs --dev",
     "build": "tsc --noEmit && vite build",
     "start": "node server/index.mjs",
