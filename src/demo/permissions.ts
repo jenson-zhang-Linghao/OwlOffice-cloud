@@ -113,6 +113,16 @@ export function seedPermissions(data: Workspace) {
     event(data, d.space, '申请权限', member.name + ' · ' + d.name + ' · 可编辑', 'review', member.name)
   }
 }
+export function invalidateRequests(data: Workspace, docs: Doc[]) {
+  const ids = new Set(docs.map((d) => d.id))
+  for (const r of data.requests) {
+    if (r.status !== 'pending' || !ids.has(r.source)) continue
+    r.status = 'invalid'
+    r.changed = Date.now()
+    r.note = '文件路径或权限范围已变化'
+    event(data, r.space, '申请失效', r.applicant + ' · ' + r.title, 'review', '系统')
+  }
+}
 type Action = {
   op: string
   id: string
@@ -269,11 +279,7 @@ export function permissions(data: Workspace, a: Action) {
       add(data, d, e)
     }
     d.limited = !!a.limited
-    for (const r of data.requests)
-      if (r.source === id && r.status === 'pending') {
-        r.status = 'invalid'
-        r.changed = now
-      }
+    invalidateRequests(data, [d])
     event(data, space, '权限变更', d.name + (d.limited ? ' · 限制访问' : ' · 恢复继承'))
     return
   }

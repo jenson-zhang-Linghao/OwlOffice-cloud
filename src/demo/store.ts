@@ -1,6 +1,6 @@
 import type { Doc, Space, State } from '../core'
 import { strToU8, zipSync } from 'fflate'
-import { permissions, seedPermissions, type Permissions } from './permissions'
+import { invalidateRequests, permissions, seedPermissions, type Permissions } from './permissions'
 
 const uuid = () => crypto.randomUUID()
 type Data = State & Permissions & { seq: number; texts: Record<string, string> }
@@ -280,6 +280,7 @@ function change(data: Data, store: IDBObjectStore, a: Action, blob: Blob | null,
       d.version++
       if (op === 'rename') {
         validName(data, name, d.space, d.parent, d.id)
+        if (d.name !== name) invalidateRequests(data, branch(data, d))
         d.name = name
       } else if (blob) {
         store.put(blob, id)
@@ -288,7 +289,15 @@ function change(data: Data, store: IDBObjectStore, a: Action, blob: Blob | null,
         return d.version
       }
     }
-    if (op === 'delete') for (const f of branch(data, d)) if (!f.deleted) f.deleted = key
+    if (op === 'delete') {
+      const tree = branch(data, d)
+      invalidateRequests(data, tree)
+      for (const f of tree)
+        if (!f.deleted) {
+          f.deleted = key
+          f.changed = Date.now()
+        }
+    }
     if (op === 'restore') {
       if (d.parent && !data.docs.some((f) => f.id === d.parent && !f.deleted))
         throw Error('请先恢复上级文件夹')
@@ -309,6 +318,7 @@ function change(data: Data, store: IDBObjectStore, a: Action, blob: Blob | null,
       if (tree.some((f) => f.id === parent)) throw Error('不能移动到自身或下级目录')
       if (space !== d.space && tree.some((f) => f.limited)) throw Error('跨空间移动前请先解除独立权限')
       validName(data, d.name, space, parent, d.id)
+      if (d.parent !== parent || d.space !== space) invalidateRequests(data, tree)
       for (const f of tree) f.space = space
       d.parent = parent
       d.changed = Date.now()
