@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 125" fill="none">
+<defs>
+<linearGradient id="blue" x1=".1" y1="0" x2=".75" y2="1"><stop stop-color="#91edff"/><stop offset=".37" stop-color="#4299ff"/><stop offset=".76" stop-color="#3264f7"/><stop offset="1" stop-color="#6755eb"/></linearGradient>
+<linearGradient id="white" x1=".34" y1=".3" x2=".65" y2="1"><stop stop-color="white"/><stop offset=".7" stop-color="#e3f4ff"/><stop offset="1" stop-color="#a6c8ff"/></linearGradient>
+<linearGradient id="eye" x1=".5" y1="0" x2=".55" y2="1"><stop stop-color="#0b246d"/><stop offset=".55" stop-color="#183fbc"/><stop offset="1" stop-color="#40c8ff"/></linearGradient>
+<radialGradient id="shade"><stop stop-color="#6d7bff" stop-opacity=".35"/><stop offset="1" stop-color="#bed8ff" stop-opacity="0"/></radialGradient>
+<path id="star" d="M0 -12 Q1 -2 10 0 Q1 1 0 12 Q-1 1 -10 0 Q-1 -2 0 -12" fill="url(#blue)"/>
+<g id="eyePair"><ellipse rx="8.8" ry="11.5" fill="url(#eye)"/><circle cx="-2.6" cy="-5.6" r="3.2" fill="white"/><circle cx="4" cy="2" r="1.5" fill="#fff"/></g>
+</defs>
+<ellipse cx="90" cy="112" rx="53" ry="9" fill="url(#shade)"/>
+<use href="#star" transform="translate(30 53) scale(.8)"/><use href="#star" transform="translate(141 26)"/><use href="#star" transform="translate(154 41) scale(.47)"/>
+<circle cx="43" cy="28" r="2.5" fill="#a7caff"/><circle cx="148" cy="88" r="3.5" fill="#b7aeff"/>
+<g transform="rotate(-7 90 64)">
+<path d="M67 68Q43 61 42 89Q45 95 69 84L111 82Q141 79 142 54Q140 48 112 65" fill="url(#blue)"/>
+<rect x="61" y="46" width="58" height="55" rx="27" fill="url(#blue)"/>
+<ellipse cx="90" cy="78" rx="23" ry="21" fill="url(#white)"/>
+<path d="M51 20C51 10 59 21 72 24Q90 18 108 24C124 20 129 11 129 20L129 50C128 72 111 82 90 82S52 72 51 50Z" fill="url(#blue)"/>
+<path d="M57 27Q59 41 66 36L73 31Z" fill="#c4edff"/><path d="M122 27Q120 41 113 36L106 31Z" fill="#b9deff"/>
+<path d="M90 44C73 29 55 38 56 54C56 69 71 77 90 77C109 77 124 69 124 54C125 38 107 29 90 44" fill="url(#white)"/>
+<use href="#eyePair" x="74" y="54"/><use href="#eyePair" x="106" y="54"/>
+<path d="M85 62Q90 57 95 62L91 68Q90 70 89 68Z" fill="#ffa425"/>
+<path d="M80 87L90 92L100 87" stroke="#7facff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M68 31Q80 24 94 26" stroke="#cdf6ff" stroke-opacity=".85" stroke-width="3" stroke-linecap="round"/>
+</g></svg>

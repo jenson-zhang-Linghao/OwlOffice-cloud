@@ -1,0 +1,49 @@
+{
+  "name": "@owloffice/cloud",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "dev": "node server/index.mjs --dev",
+    "build": "tsc --noEmit && vite build",
+    "start": "node server/index.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "setup:editors": "node scripts/setup-editors.mjs",
+    "editors": "node scripts/editors.mjs --force",
+    "blocks": "node scripts/blocks.mjs",
+    "pretest": "node scripts/blocks.mjs",
+    "predev": "node scripts/editors.mjs",
+    "prebuild": "node scripts/editors.mjs",
+    "test:blocks": "node --test tests/blocks.e2e.mjs",
+    "test:editors": "node --test tests/editors.e2e.mjs",
+    "test:teams": "node --test tests/team.e2e.mjs",
+    "test:org": "node --test tests/organization.e2e.mjs",
+    "test:folder-units": "node --test tests/folder-units.e2e.mjs",
+    "test:temporary": "node --test tests/temporary.e2e.mjs",
+    "test:requests": "node --test tests/requests.e2e.mjs",
+    "test:access": "node --test tests/access.e2e.mjs"
+  },
+  "dependencies": {
+    "@linghao-ai/markdown-browser": "^0.5.0",
+    "@linghao-ai/mdui": "^0.10.0",
+    "@owloffice/slide": "0.3.0-rc.2",
+    "@owloffice/spreadsheet": "0.2.1",
+    "@owloffice/word": "0.7.0",
+    "fflate": "0.8.4",
+    "lucide-react": "1.91.0",
+    "pg": "^8.23.1",
+    "react": "19.2.7",
+    "react-dom": "19.2.7"
+  },
+  "devDependencies": {
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "esbuild": "^0.28.2",
+    "prettier": "^3.6.2",
+    "typescript": "5.9.3",
+    "vite": "7.3.8"
+  }
+}

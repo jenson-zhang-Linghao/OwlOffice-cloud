@@ -1,0 +1,71 @@
+import { readdir } from 'node:fs/promises'
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { temporaryStore } from './fixture.mjs'
+test('PG 权限、成员、文件落盘、版本、分享、目录与回收站', async (t) => {
+  const { db, directory } = await temporaryStore(t)
+  const guest = await db.authenticate('', { op: 'guest' })
+  const user = await db.userFor(guest)
+  const account = { account: 'owner', password: 'test-account' }
+  const bound = await db.authenticate(guest, { op: 'bind', name: '负责人', ...account })
+  assert.equal(await db.userFor(bound), user)
+  assert.equal(await db.userFor(guest), undefined)
+  await db.authenticate(bound, { op: 'logout' })
+  assert.equal(await db.userFor(bound), undefined)
+  assert.equal(await db.userFor(await db.authenticate('', { op: 'login', ...account })), user)
+  await assert.rejects(db.authenticate('', { op: 'login', ...account, password: 'bad-password' }))
+  const other = await db.userFor(
+    await db.authenticate('', { op: 'register', name: '小林', account: 'lin', password: 'test12345' }),
+  )
+  const { spaces, docs } = await db.state(user, '背景与目标')
+  assert.ok(docs.some((d) => d.matched))
+  const personal = (await db.state(other)).spaces[0]
+  assert.equal((await db.state(other)).docs.length, 0)
+  const team = await db.action(user, { op: 'team', name: '新团队', icon: 2 })
+  await db.action(user, { op: 'renameTeam', space: team, name: '项目组' })
+  assert.ok((await db.state(user)).spaces.some((s) => s.name === '项目组'))
+  const space = spaces[1].id
+  const act = (op, args = {}, bytes) => db.action(user, { op, space, ...args }, bytes)
+  const before = (await readdir(directory)).length
+  const parent = await act('create', { name: '项目', template: 'folder' })
+  const id = await act('upload', { name: 'test.txt', parent }, Buffer.from('内容'))
+  assert.equal((await readdir(directory)).length, before + 1)
+  await assert.rejects(db.file(other, id))
+  await assert.rejects(act('move', { id: parent, parent }))
+  await act('setPolicy', { policy: 'editors', expected: 'internal', revoke: [] })
+  const token = await act('share', { id, enabled: true })
+  await db.action(other, { op: 'receive', token })
+  assert.equal((await db.file(other, id)).data.toString(), '内容')
+  await act('share', { id, enabled: false })
+  await assert.rejects(db.file(other, id))
+  const invite = await act('invite', { role: 'viewer' })
+  await db.action(other, { op: 'join', token: invite })
+  const joined = await db.state(other)
+  assert.equal(joined.spaces[0].id, personal.id, '加入更早创建的团队不应覆盖默认个人空间')
+  assert.equal(joined.spaces[1].role, 'viewer')
+  await assert.rejects(db.action(other, { op: 'join', token: invite }))
+  await assert.rejects(db.action(other, { op: 'create', space, template: 'md', name: 'test.md' }))
+  await assert.rejects(db.action(other, { op: 'member', space, id: other, role: 'editor' }))
+  await db.action(other, { op: 'star', id, star: true })
+  assert.equal((await db.state(other)).docs.find((d) => d.id === id).star, 1)
+  assert.ok(!(await db.state(user)).docs.find((d) => d.id === id).star)
+  assert.equal((await db.file(other, id)).data.toString(), '内容')
+  await assert.rejects(db.action(other, { op: 'delete', id }))
+  await act('member', { id: other, role: 'editor' })
+  const changes = await Promise.allSettled(
+    [other, user].map((u) => db.action(u, { op: 'save', id, version: 1 }, Buffer.from('新版'))),
+  )
+  assert.equal(changes.filter((r) => r.status === 'fulfilled').length, 1)
+  await assert.rejects(act('delete', { ids: [id, 'missing'] }))
+  assert.equal((await db.file(user, id)).data.toString(), '新版')
+  await act('delete', { id: parent })
+  await assert.rejects(db.file(user, id))
+  await act('restore', { id: parent })
+  assert.equal((await db.file(user, id)).data.toString(), '新版')
+  const preview = await act('movePreview', { id: parent, space: spaces[0].id })
+  await act('move', { id: parent, space: spaces[0].id, preview })
+  await assert.rejects(db.file(other, id))
+  await act('delete', { id: parent })
+  await act('purge', { id: parent })
+  assert.equal((await readdir(directory)).length, before)
+})
