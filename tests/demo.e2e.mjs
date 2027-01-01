@@ -61,8 +61,22 @@ test('免登录 Demo 在子目录运行，仅在本浏览器保存', async (t) =
         assert.equal(await tab.getByText('发送给 AI').count(), 0)
       }
       const toolbar = name.endsWith('.pptx') ? tab.frameLocator('.office iframe') : tab.locator('.office')
+      if (name.endsWith('.pptx')) {
+        await toolbar.locator('#tab-design').click()
+        await toolbar.locator('#format-background').click()
+        await toolbar.locator('#background-pane [value="pattern"]').click()
+        await toolbar.locator('#bg-patterns button').nth(2).click()
+      }
       await toolbar.locator('button[title^="保存"]:visible').first().click()
       await tab.getByText('已保存至此浏览器', { exact: true }).waitFor()
+      if (name.endsWith('.pptx')) {
+        await tab.reload()
+        await tab.locator('.editor[aria-busy="false"]').waitFor()
+        await toolbar.locator('#tab-design').click()
+        await toolbar.locator('#format-background').click()
+        await toolbar.locator('#background-pane [value="pattern"]:checked').waitFor()
+        assert.equal(await toolbar.locator('#bg-patterns button').nth(2).getAttribute('aria-pressed'), 'true')
+      }
       await back(tab)
     }
   })

@@ -33,7 +33,7 @@
   "dependencies": {
     "@linghao-ai/markdown-browser": "^0.5.0",
     "@linghao-ai/mdui": "^0.10.0",
-    "@owloffice/slide": "0.3.0-rc.2",
+    "@owloffice/slide": "0.3.1",
     "@owloffice/spreadsheet": "0.2.1",
     "@owloffice/word": "0.7.0",
     "fflate": "0.8.4",
