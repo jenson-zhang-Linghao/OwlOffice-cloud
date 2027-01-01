@@ -774,6 +774,17 @@ export async function createStore({
     state,
     file,
     userFor,
+    checkDirectory,
+    async sheetInfo(user, key) {
+      const d = await readable(user, key)
+      check(!d.folder && /\.(xlsx|xls|csv)$/i.test(d.name), '请选择电子表格', 400)
+      return {
+        version: d.version,
+        role: d.role,
+        name: d.name,
+        member: (await get('SELECT name FROM users WHERE id=$1', user)).name,
+      }
+    },
     blocks,
     inviteOnly,
     async close() {

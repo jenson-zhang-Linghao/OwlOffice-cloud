@@ -52,6 +52,14 @@ test('免登录 Demo 在子目录运行，仅在本浏览器保存', async (t) =
       const box = await tab.locator('.office').boundingBox()
       assert.equal(box.y, 0)
       assert.equal(box.height, tab.viewportSize().height)
+      if (name.endsWith('.xlsx')) {
+        await tab.getByRole('button', { name: '表格助手' }).click()
+        await tab.getByRole('button', { name: '表格 Agent' }).click()
+        await tab.getByRole('button', { name: '统计概览' }).click()
+        await tab.locator('.sa-preview').waitFor()
+        assert.equal(await tab.locator('.sa-live').count(), 0)
+        assert.equal(await tab.getByText('发送给 AI').count(), 0)
+      }
       const toolbar = name.endsWith('.pptx') ? tab.frameLocator('.office iframe') : tab.locator('.office')
       await toolbar.locator('button[title^="保存"]:visible').first().click()
       await tab.getByText('已保存至此浏览器', { exact: true }).waitFor()

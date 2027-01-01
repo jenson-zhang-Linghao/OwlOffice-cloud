@@ -21,6 +21,7 @@
     "predev": "node scripts/editors.mjs",
     "prebuild": "node scripts/editors.mjs",
     "test:blocks": "node --test tests/blocks.e2e.mjs",
+    "test:office": "node --test tests/office.e2e.mjs",
     "test:editors": "node --test tests/editors.e2e.mjs",
     "test:teams": "node --test tests/team.e2e.mjs",
     "test:org": "node --test tests/organization.e2e.mjs",

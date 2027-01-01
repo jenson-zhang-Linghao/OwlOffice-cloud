@@ -67,6 +67,7 @@ export type State = {
   inviteOnly: boolean
   tags: { id: string; name: string; color: number }[]
   quota: number
+  pptgen?: boolean
   model: boolean
 }
 export const canEdit = (d: Doc) => d.role === 'admin' || d.role === 'editor' || d.role === 'owner'
@@ -144,7 +145,7 @@ export async function request(path: string, init?: RequestInit) {
   const response = await fetch(path, { ...init, headers })
   if (response.status === 401) window.dispatchEvent(new Event('owl-expired'))
   const data = await response.json()
-  if (!response.ok) throw Error(data.error || '操作未完成')
+  if (!response.ok) throw Object.assign(Error(data.error || '操作未完成'), {status:response.status})
   return data
 }
 export const post = (path: string, body: object) =>

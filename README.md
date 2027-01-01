@@ -24,6 +24,9 @@ OwlOffice Cloud 是面向个人和团队的自托管文档工作台。你可以�
 | --- | --- |
 | 个人文档 | 新建与导入、模板、搜索、星标、标签、批量移动、回收站 |
 | 在线编辑 | 文字、电子表格、演示文稿、Markdown、思维导图、流程图、文本笔记，以及 PDF 导入和批注 |
+| 演示生成 | 可选接入本机 pptgen，将可编辑大纲生成 PPTX，支持三套配色和两种页面比例 |
+| 表格助手 | 公式生成、试算和解释，选区分析、查重、清理与批量修改预览 |
+| 表格协同 | 团队 XLSX 自动保存、在线成员和选区、不同单元格合并和冲突副本 |
 | 多人协作 | `.owd` 协同文档支持 Yjs 实时同步、评论、提及、图片和版本恢复 |
 | 团队管理 | 角色、邀请、部门树、成员组、批量调权、空间用量和团队归档 |
 | 访问控制 | 文件与文件夹独立授权、外链策略、权限申请、批量审批、到期回收和审计 |
@@ -59,6 +62,8 @@ cp .env.example .env
 npm run dev
 ```
 
+如需「新建 → 生成 PPT」，请另行准备 pptgen 的 Python 环境，并设置 `PPTGEN_ROOT`。公式助手和表格 Agent 可以本地运行。联网起草、生成和分析可选用 `DEEPSEEK_API_KEY`。[查看配置和操作示例](docs/guide.md#演示生成与表格助手)。
+
 打开 [http://127.0.0.1:5180](http://127.0.0.1:5180)。点击「体验示例空间」可直接浏览示例文件。注册正式账号后，点击「团队文档」旁的加号创建第一个团队。
 
 ### 试用一次临时授权
@@ -80,7 +85,7 @@ npm start
 - 服务默认监听 `127.0.0.1:5180`。对外部署时设置 `PUBLIC_ORIGIN`，在 HTTPS 反向代理上支持 WebSocket 和 SSE。协同文档使用单个 Cloud 写入实例。
 - 文件目录默认为 `.data/files`，可用 `FILES_DIR` 指向持久卷。协同文档的图片和历史版本保存在 PostgreSQL。备份与恢复需要同时覆盖数据库和文件目录。
 - 默认开放注册和示例空间。团队内部部署时，可在创建首个正式账号和团队后设置 `REGISTRATION_MODE=invite`、`DEMO_MODE=false`。
-- 普通文件按版本检查并发写入，实时多人合编使用 `.owd` 格式。单文件上限 50 MB，部分编辑器限制更低。PDF 通过导入打开。
+- 团队 `.xlsx` 自动同步，`.owd` 使用 Yjs 实时合编，其他文件按版本检查并发写入。单文件上限 50 MB，部分编辑器限制更低。PDF 通过导入打开。
 
 完整配置见 [环境变量示例](.env.example) 和 [部署指南](docs/guide.md#数据与部署)。
 
@@ -96,12 +101,13 @@ npm start
 | [templates](templates) | 空白文档及示例模板 |
 | [tests](tests) | PostgreSQL 集成测试和浏览器端到端测试 |
 
-测试会创建临时 PostgreSQL schema 和文件目录，数据库账号需有建 schema 权限。浏览器测试需要本机安装 Google Chrome，并先运行 `npm run build`。
+`test:office` 覆盖公式、表格操作、双账号协同与撤权，使用模拟模型响应。仅在本机检测到 pptgen 时运行真实 PPTX 导出用例。测试会创建临时 PostgreSQL schema 和文件目录，数据库账号需有建 schema 权限。浏览器测试需要本机安装 Google Chrome，并先运行 `npm run build`。
 
 ```sh
 npm test
 npm run build
 npm run test:editors
+npm run test:office
 npm run test:blocks
 npm run test:teams
 npm run test:org

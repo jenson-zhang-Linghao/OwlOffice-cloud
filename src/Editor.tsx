@@ -1,9 +1,25 @@
+import { sheetSession, type Presence } from './sheet/sync'
+import { SheetTools } from './sheet/SheetTools'
+import type { SheetEditor } from './sheet/engine'
 import { frameEditors, mountFrame } from './frame'
 import { useEffect, useRef, useState } from 'react'
 import { Auth } from './ui'
 import { type State, staticDemo, canEdit, ext, fileUrl, sendFile, type Doc, typeOf } from './core'
 
-export function Editor({ doc, me }: { doc: Doc; me: State['me'] }) {
+export function Editor({
+  doc,
+  me,
+  model,
+  team,
+}: {
+  team: boolean
+  model: boolean
+  doc: Doc
+  me: State['me']
+}) {
+  const sync = useRef<ReturnType<typeof sheetSession> | null>(null)
+  const [presence, announce] = useState<Presence>()
+  const [sheet, setSheet] = useState<SheetEditor>()
   const host = useRef<HTMLDivElement>(null)
   const [loading, setLoading] = useState(true),
     [status, setStatus] = useState(''),
@@ -57,7 +73,7 @@ export function Editor({ doc, me }: { doc: Doc; me: State['me'] }) {
     revision = useRef(0),
     version = useRef(doc.version),
     saving = useRef(false)
-  const dirty = () => changed.current || instance.current?.dirty
+  const dirty = () => sync.current?.dirty ?? (changed.current || instance.current?.dirty)
   async function save(file?: File) {
     if (!writable || saving.current) return
     const captured = revision.current
@@ -111,11 +127,16 @@ export function Editor({ doc, me }: { doc: Doc; me: State['me'] }) {
     let active = true,
       preview = ''
     const onChange = () => {
+      if (sync.current) return
       revision.current++
       changed.current = true
       setStatus('')
     }
-    const onSave = (file: File) => save(file)
+    const onSave = async (file: File) => {
+      if (!sync.current) return save(file)
+      await sync.current.save()
+      setStatus('已保存至云端')
+    }
     async function load() {
       const res = staticDemo
         ? await (await import('./demo/store')).getFile(doc.id)
@@ -160,6 +181,13 @@ export function Editor({ doc, me }: { doc: Doc; me: State['me'] }) {
         const editor = make(host.current!)
         instance.current = editor
         await editor.open(file)
+        if (active && kind === 'xlsx') {
+          const engine = editor as SheetEditor
+          if (!staticDemo && team && doc.role && ext(doc.name) === 'xlsx') {
+            sync.current = sheetSession(engine, doc, me.id, version.current, announce)
+          }
+          setSheet(engine)
+        }
       }
       changed.current = false
       setLoading(false)
@@ -175,12 +203,32 @@ export function Editor({ doc, me }: { doc: Doc; me: State['me'] }) {
     return () => {
       active = false
       window.removeEventListener('beforeunload', guard)
+      sync.current?.close()
       instance.current?.destroy()
       if (preview) URL.revokeObjectURL(preview)
     }
   }, [])
   return (
     <div className="editor" aria-busy={loading || busy} aria-label={doc.name}>
+      {sheet && !locked && (
+        <SheetTools
+          editor={sheet}
+          doc={doc}
+          model={model}
+          presence={presence}
+          discard={() => {
+            if (confirm('放弃本地未保存的修改并重新加载云端版本？')) {
+              sync.current?.discard()
+              location.reload()
+            }
+          }}
+        />
+      )}
+      {presence?.revoked && (
+        <div className="sheet-denied" role="alert">
+          {presence.status}
+        </div>
+      )}
       {locked && me.account && (
         <Auth
           initial="login"

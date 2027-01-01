@@ -1,3 +1,4 @@
+import { PresentationBuilder } from './PresentationBuilder'
 import { DemoTeam, DemoHelp } from './demo/Panel'
 import { RequestForm, RequestGate } from './Requests'
 import { createRoot } from 'react-dom/client'
@@ -809,6 +810,12 @@ function App({ initial }: { initial: State }) {
                     </>
                   }
                 >
+                  {data.pptgen && (
+                    <button onClick={() => show({ kind: 'generate', title: '生成 PPT' })}>
+                      <Sparkles color="#e96934" />
+                      生成 PPT
+                    </button>
+                  )}
                   {Object.entries(formats).map(([key, label]) => (
                     <button key={key} onClick={() => create(key === 'folder' ? key : 'blank.' + key, label)}>
                       <FileIcon doc={{ name: 'a.' + key, size: key === 'folder' ? null : 0 }} />
@@ -1255,7 +1262,26 @@ function App({ initial }: { initial: State }) {
           <Auth initial="bind" inviteOnly={data.inviteOnly} display={me.name} cancel={close} done={reload} />
         ) : (
           <Modal close={close} title={dialog.title}>
-            {staticDemo && kind === 'demo' ? (
+            {kind === 'generate' ? (
+              <PresentationBuilder
+                model={data.model}
+                space={target.id}
+                parent={targetParent}
+                location={target.name + (targetParent ? ' / ' + byId(targetParent)?.name : '')}
+                generate={async (payload) => {
+                  const tab = reserveTab()
+                  try {
+                    const { id } = await post('/api/presentation', payload)
+                    close()
+                    launch(id, tab)
+                    void refresh().catch(report)
+                  } catch (e) {
+                    tab?.close()
+                    throw e
+                  }
+                }}
+              />
+            ) : staticDemo && kind === 'demo' ? (
               <DemoHelp reset={resetDemo} review={demoApprovals} />
             ) : kind === 'blocked' ? (
               <div className="stack">
@@ -1415,7 +1441,14 @@ getState()
     document.title = doc.name + (canEdit(doc) ? '' : '（只读）') + ' · OwlOffice'
     if (!share) void act({ op: 'visit', id }).catch(() => {})
     if (typeOf(doc)[0] === 'owd') return root.render(<Blocks doc={doc} initial={state} back={leaveEditor} />)
-    root.render(<Editor doc={doc} me={state.me} />)
+    root.render(
+      <Editor
+        doc={doc}
+        me={state.me}
+        model={state.model}
+        team={state.spaces.some((s) => s.id === doc.space && !s.personal)}
+      />,
+    )
   })
   .catch((e) =>
     root.render(

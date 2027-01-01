@@ -2507,3 +2507,33 @@ input[type='checkbox'] {
     flex-wrap: wrap;
   }
 }
+
+.dialog:has(.ppt-builder) {
+  width: min(540px, 94vw);
+}
+.ppt-builder div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+.ppt-builder textarea {
+  resize: vertical;
+  line-height: 1.8;
+  border: 1px solid #dce2eb;
+  border-radius: 7px;
+  padding: 12px;
+  font: inherit;
+  line-height: 1.8;
+}
+.ppt-builder summary,
+.ppt-builder button[type='button'] {
+  cursor: pointer;
+  color: var(--blue);
+}
+.ppt-builder details > * {
+  margin-bottom: 9px;
+}
+.ppt-builder .primary {
+  flex: none;
+}
